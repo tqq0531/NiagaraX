@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NiagaraX</string>
+
+    <!-- Home Screen -->
+    <string name="search_apps">搜索应用</string>
+    <string name="all_apps">全部应用</string>
+    <string name="no_apps_found">未找到应用</string>
+    <string name="quick_access">快捷访问</string>
+    <string name="recommended">推荐应用</string>
+    <string name="search_results">搜索结果</string>
+    <string name="home_screen">主页</string>
+
+    <!-- Dock -->
+    <string name="add_to_dock">添加到停靠栏</string>
+    <string name="remove_from_dock">从停靠栏移除</string>
+    <string name="dock_settings">停靠栏设置</string>
+
+    <!-- Widgets -->
+    <string name="widgets">小组件</string>
+    <string name="add_widget">添加小组件</string>
+    <string name="remove_widget">移除小组件</string>
+    <string name="widget_settings">小组件设置</string>
+    <string name="no_widgets">暂无可用小组件</string>
+    <string name="select_widget">选择小组件</string>
+
+    <!-- Settings -->
+    <string name="settings">设置</string>
+    <string name="appearance">外观</string>
+    <string name="theme">主题</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="language">语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_en">English</string>
+    <string name="language_zh">中文</string>
+    <string name="dock">停靠栏</string>
+    <string name="dock_enabled">显示停靠栏</string>
+    <string name="dock_apps_count">停靠栏应用数量</string>
+    <string name="about">关于</string>
+    <string name="version">版本</string>
+
+    <!-- Actions -->
+    <string name="confirm">确认</string>
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+    <string name="done">完成</string>
+
+    <!-- App Info -->
+    <string name="app_info">应用信息</string>
+    <string name="uninstall">卸载</string>
+    <string name="open">打开</string>
+
+    <!-- Labels -->
+    <string name="show_labels">显示应用名称</string>
+    <string name="show_labels_desc">在图标下方显示应用名称</string>
+
+    <!-- Add Widget -->
+    <string name="add_widget_desc">添加主屏幕小组件</string>
+
+    <!-- App Description -->
+    <string name="app_description">一款灵感来自 Niagara Launcher 的极简启动器。具有简洁的界面、快速访问应用、可自定义停靠栏和流畅的导航体验。</string>
+
+    <!-- Welcome Screen -->
+    <string name="welcome_title">欢迎使用 NiagaraX</string>
+    <string name="welcome_description">要将 NiagaraX 设为主屏幕，需要将其设置为默认启动器。点击下方按钮打开设置。</string>
+    <string name="set_as_default_launcher">设为默认启动器</string>
+    <string name="set_as_default_launcher_desc">将 NiagaraX 设为主屏幕</string>
+    <string name="remove_default_launcher">取消默认启动器</string>
+    <string name="remove_default_launcher_desc">从默认启动器中移除 NiagaraX</string>
+    <string name="skip_for_now">暂时跳过</string>
+
+    <!-- Niagara-style home -->
+    <string name="change_wallpaper">更换壁纸</string>
+    <string name="clear_wallpaper">使用默认背景</string>
+    <string name="search_apps_hint">搜索应用…</string>
+    <string name="home_agenda_sample">电影之夜 • 22:30</string>
+    <string name="weather_placeholder">—°</string>
+
+    <!-- Launcher -->
+    <string name="launcher">主屏幕</string>
+    <string name="launcher_settings">主屏幕设置</string>
+    <string name="change_default_launcher">更换默认启动器</string>
+    <string name="change_default_launcher_desc">选择其他默认主屏幕</string>
+    <string name="set_as_default">设为默认</string>
+
+    <!-- Clock Position -->
+    <string name="clock_position">时钟位置</string>
+    <string name="clock_position_desc">调整时钟边距</string>
+    <string name="niagara_settings">NiagaraX 设置</string>
+    <string name="adjust_clock_width">调整时钟宽度</string>
+
+    <!-- Font Settings -->
+    <string name="font_size">字体大小</string>
+    <string name="font_style">字体样式</string>
+    <string name="font_color">字体颜色</string>
+    <string name="font_style_normal">常规</string>
+    <string name="font_style_bold">粗体</string>
+    <string name="font_style_light">细体</string>
+    <string name="font_color_white">白色</string>
+    <string name="font_color_black">黑色</string>
+    <string name="font_color_gray">灰色</string>
+    <string name="font_color_blue">蓝色</string>
+    <string name="font_color_green">绿色</string>
+    <string name="font_color_orange">橙色</string>
+
+    <!-- Icon Settings -->
+    <string name="icon_size">图标大小</string>
+
+    <!-- App List Padding -->
+    <string name="app_list_padding">应用列表边距</string>
+    <string name="app_list_padding_desc">调整左右和上下间距</string>
+</resources>
