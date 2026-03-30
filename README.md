@@ -1,6 +1,7 @@
 # NiagaraX
 
 > A minimalist Android launcher inspired by Niagara Launcher, built with Jetpack Compose.
+> This is just the initial version and there are still many bugs. If you are a developer, you are welcome to participate.
 
 ![Platform](https://img.shields.io/badge/platform-Android-green)
 ![Language](https://img.shields.io/badge/language-Kotlin-blue)
