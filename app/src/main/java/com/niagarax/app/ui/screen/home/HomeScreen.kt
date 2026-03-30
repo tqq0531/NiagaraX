@@ -3,6 +3,10 @@ package com.niagarax.app.ui.screen.home
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.os.Vibrator
+import android.os.VibrationEffect
+import android.os.VibratorManager
 import android.provider.Settings
 import android.util.Log
 import com.github.promeg.pinyinhelper.Pinyin
@@ -247,6 +251,9 @@ fun HomeScreen(
 
     val clockWidthDp = uiState.preferences.clockColumnWidth
 
+    // 添加协程作用域用于滚动
+    val scrollScope = rememberCoroutineScope()
+
     val pinnedApps = uiState.pinnedApps
     val pinnedPkgs = remember(pinnedApps) { pinnedApps.map { it.packageName }.toSet() }
 
@@ -298,23 +305,36 @@ fun HomeScreen(
         displayGroups.second + pinnedApps.size
     }
 
-    LaunchedEffect(selectedLetter, pinnedApps.size, groupedApps, usedLetters) {
+    LaunchedEffect(selectedLetter, pinnedApps.size, groupedApps) {
+        val currentUsedLetters = groupedApps.keys.filter { it != "#" && it.isNotEmpty() }.sorted()
+        android.util.Log.d("NiagaraSidebar", "LaunchedEffect triggered: selectedLetter=$selectedLetter, usedLetters=$currentUsedLetters")
+
         when (selectedLetter) {
-            SIDEBAR_STAR -> listState.animateScrollToItem(0)
+            SIDEBAR_STAR -> {
+                android.util.Log.d("NiagaraSidebar", "Scrolling to STAR")
+                listState.animateScrollToItem(0)
+            }
             SIDEBAR_END -> {
-                // 时钟(0) + 置顶 → NiagaraX 区块从下一项开始
+                android.util.Log.d("NiagaraSidebar", "Scrolling to END")
                 listState.animateScrollToItem(1 + pinnedApps.size)
             }
-            "" -> { }
+            "" -> {
+                android.util.Log.d("NiagaraSidebar", "Empty letter, no scroll")
+            }
             else -> {
-                // 时钟为 0，置顶为 1..n，字母区从 1+pinned 起
-                var idx = 1 + pinnedApps.size
-                for (letter in usedLetters) {
-                    if (letter == selectedLetter) {
-                        listState.animateScrollToItem(idx)
-                        return@LaunchedEffect
+                val letterIdx = currentUsedLetters.indexOf(selectedLetter)
+                android.util.Log.d("NiagaraSidebar", "Looking for letter $selectedLetter, index=$letterIdx")
+                if (letterIdx >= 0) {
+                    var idx = 1 + pinnedApps.size
+                    // 累加前面所有字母的 header + apps
+                    for (i in 0 until letterIdx) {
+                        val letter = currentUsedLetters[i]
+                        idx += 1 + (groupedApps[letter]?.size ?: 0)
                     }
-                    idx += 1 + (groupedApps[letter]?.size ?: 0)
+                    android.util.Log.d("NiagaraSidebar", "Scrolling to idx=$idx")
+                    listState.animateScrollToItem(idx)
+                } else {
+                    android.util.Log.d("NiagaraSidebar", "Letter $selectedLetter not found in currentUsedLetters!")
                 }
             }
         }
@@ -453,7 +473,7 @@ fun HomeScreen(
 
                         items(
                             items = pinnedApps,
-                            key = { "pinned_${it.packageName}" }
+                            key = { "pinned_${it.componentName ?: it.packageName}" }
                         ) { app ->
                             AppListItem(
                                 app = app,
@@ -522,7 +542,7 @@ fun HomeScreen(
                                 itemsIndexed(
                                     items = letterApps,
                                     key = { index, app ->
-                                        "${sectionIndex}_${letter}_${index}_${app.packageName}"
+                                        "${sectionIndex}_${letter}_${index}_${app.componentName ?: app.packageName}"
                                     }
                                 ) { _, app ->
                                     AppListItem(
@@ -560,17 +580,72 @@ fun HomeScreen(
                         },
                         onLetterSelect = { letter ->
                             val prev = selectedLetter
-                            selectedLetter = if (selectedLetter == letter) "" else letter
-                            context.sidebarDebugLog("onLetterSelect intent=$letter prev=$prev now=$selectedLetter")
+                            // 点击字母：切换筛选状态
+                            // 如果点击的是同一个字母，则取消筛选；否则切换到该字母
+                            android.util.Log.d("NiagaraSidebar", "onLetterSelect called: letter=$letter prev=$prev")
+
+                            if (letter == prev) {
+                                selectedLetter = ""
+                                android.util.Log.d("NiagaraSidebar", "onLetterSelect: cleared")
+                            } else {
+                                selectedLetter = letter
+                                android.util.Log.d("NiagaraSidebar", "onLetterSelect: set to $letter")
+
+                                // 直接计算并滚动到目标位置
+                                val currentUsedLetters = groupedApps.keys.filter { it != "#" && it.isNotEmpty() }.sorted()
+                                val letterIdx = currentUsedLetters.indexOf(letter)
+                                if (letterIdx >= 0) {
+                                    var targetIdx = 1 + pinnedApps.size
+                                    for (i in 0 until letterIdx) {
+                                        val l = currentUsedLetters[i]
+                                        targetIdx += 1 + (groupedApps[l]?.size ?: 0)
+                                    }
+                                    android.util.Log.d("NiagaraSidebar", "Direct scroll to idx=$targetIdx")
+                                    // 在协程中执行滚动
+                                    scrollScope.launch {
+                                        listState.scrollToItem(targetIdx)
+                                    }
+                                }
+                            }
+                        },
+                        onLetterSet = { letter ->
+                            // 直接设置字母，不做 toggle（用于拖拽结束时保持筛选状态）
+                            selectedLetter = letter
+                            context.sidebarDebugLog("onLetterSet letter=$letter")
                         },
                         onLetterHover = { letter ->
-                            // hover 时只显示提示，不改变选中状态
+                            // hover 时显示提示
                             hintLetter = letter
+                            // 当悬停字母与当前选中字母不同时，更新 selectedLetter 并触发震动反馈
+                            if (letter.isNotEmpty() && letter != SIDEBAR_STAR && letter != SIDEBAR_END) {
+                                if (letter != selectedLetter) {
+                                    selectedLetter = letter
+                                    // 触发短震动反馈（适配 Android 26+）
+                                    try {
+                                        val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+                                        if (vibrator != null) {
+                                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                                val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                                                if (vibratorManager?.defaultVibrator != null) {
+                                                    vibratorManager.defaultVibrator.vibrate(
+                                                        VibrationEffect.createOneShot(10, VibrationEffect.DEFAULT_AMPLITUDE)
+                                                    )
+                                                }
+                                            } else {
+                                                @Suppress("DEPRECATION")
+                                                vibrator.vibrate(10)
+                                            }
+                                        }
+                                    } catch (_: Exception) {
+                                        // 震动失败不影响主功能
+                                    }
+                                }
+                            }
                         },
                         onHoverStart = { showLetterHint = true },
                         onHoverEnd = {
                             showLetterHint = false
-                            hintLetter = ""
+                            // 保持 selectedLetter 不变，维持筛选模式
                         },
                         modifier = Modifier.align(Alignment.CenterEnd)
                     )
@@ -1135,6 +1210,7 @@ private fun TouchableLetterSidebar(
     onStarClick: () -> Unit,
     onCircleClick: () -> Unit,
     onLetterSelect: (String) -> Unit,
+    onLetterSet: (String) -> Unit,
     onLetterHover: (String) -> Unit,
     onHoverStart: () -> Unit,
     onHoverEnd: () -> Unit,
@@ -1291,20 +1367,30 @@ private fun TouchableLetterSidebar(
 
                     val tapIndex = yToIndex(lastDragY, allItems.size, boxH, rowH, context)
                     val liftedLetter = if (tapIndex in allItems.indices) allItems[tapIndex] else ""
+                    context.sidebarDebugLog("TAP_END hasDragged=$hasDragged idx=$tapIndex total=${allItems.size} letter=$liftedLetter")
 
                     if (!hasDragged) {
-                        context.sidebarDebugLog("TAP idx=$tapIndex letter=$liftedLetter")
+                        context.sidebarDebugLog("TAP detected: letter=$liftedLetter")
                         when (liftedLetter) {
                             SIDEBAR_STAR -> onStarClick()
                             SIDEBAR_END -> onCircleClick()
-                            else -> if (liftedLetter.isNotEmpty()) onLetterSelect(liftedLetter)
+                            else -> if (liftedLetter.isNotEmpty()) {
+                                context.sidebarDebugLog("Calling onLetterSelect($liftedLetter)")
+                                onLetterSelect(liftedLetter)
+                            } else {
+                                context.sidebarDebugLog("TAP but liftedLetter is empty!")
+                            }
                         }
                     } else {
-                        context.sidebarDebugLog("DRAG_END idx=$tapIndex letter=$liftedLetter")
+                        // 拖拽模式：松手时选择该字母
+                        context.sidebarDebugLog("DRAG_END: letter=$liftedLetter")
                         when (liftedLetter) {
                             SIDEBAR_STAR -> onStarClick()
                             SIDEBAR_END -> onCircleClick()
-                            else -> if (liftedLetter.isNotEmpty()) onLetterSelect(liftedLetter)
+                            else -> if (liftedLetter.isNotEmpty()) {
+                                context.sidebarDebugLog("Calling onLetterSelect from drag: $liftedLetter")
+                                onLetterSelect(liftedLetter)
+                            }
                         }
                     }
 
@@ -1373,13 +1459,14 @@ private fun TouchableLetterSidebar(
 
 /**
  * 计算波浪偏移量 - 使用高斯函数创建平滑的波浪效果
+ * 缩小 divisor 使波浪更集中在当前字母附近，更加紧凑
  *
  * @param index 当前字母索引
  * @param selectedIndex 被选中字母的索引
  * @param totalItems 字母总数
  * @param containerHeight 容器高度（像素）
- * @param maxOffset 最大偏移量（像素）
- * @param divisor 高斯函数的除数，控制波浪曲线的宽度
+ * @param amplitude 最大偏移量（像素）
+ * @param divisor 高斯函数的除数，控制波浪曲线的宽度（值越小越集中）
  * @return 当前字母的水平位移量（正值表示向右偏移，向列表方向凸出）
  */
 private fun calculateWaveOffset(
@@ -1388,7 +1475,7 @@ private fun calculateWaveOffset(
     totalItems: Int,
     containerHeight: Float,
     amplitude: Float,
-    divisor: Float = 15f
+    divisor: Float = 6f  // 缩小 divisor，让波浪更集中在当前字母附近
 ): Float {
     if (selectedIndex < 0 || totalItems <= 1) return 0f
 
@@ -1469,9 +1556,10 @@ private fun SidebarRippleHighlight(
         val startOffset = topPaddingPx + (H - topPaddingPx - totalLettersHeight) / 2f
         val safeIndex = hoveredIndex.coerceIn(0, totalItems - 1)
         val centerY = startOffset + (safeIndex + 0.5f) * h
+        // 涟漪半径与字母高度一致，使高亮更紧凑
         drawCircle(
             color = Color.White.copy(alpha = 0.15f),
-            radius = h * 0.45f,
+            radius = h * 0.5f,
             center = Offset(size.width / 2, centerY)
         )
     }

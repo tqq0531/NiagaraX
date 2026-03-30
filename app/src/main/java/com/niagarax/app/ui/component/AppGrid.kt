@@ -32,7 +32,7 @@ fun AppGrid(
         ),
         userScrollEnabled = true
     ) {
-        items(apps, key = { it.packageName }) { app ->
+        items(apps, key = { it.componentName ?: it.packageName }) { app ->
             AppItem(
                 icon = app.icon,
                 label = app.name,

@@ -112,7 +112,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onAppClick(app: AppInfo) {
-        appRepository.launchApp(app.packageName)
+        appRepository.launchApp(app.packageName, app.componentName)
     }
 
     fun setDarkMode(enabled: Boolean) {
